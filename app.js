@@ -1282,6 +1282,7 @@ const ACTIONS = {
   },
   chatPick: (id) => { window._chatWith = id; render(); },
   chatSend: async (to) => {
+    if (!isApproved()) return toast('Your account is still waiting for approval.', 'error');
     const inp = $('chatInput'), body = ((inp && inp.value) || '').trim();
     if (!body || !to) return;
     if (await addRecord('chat', { user_id: currentUser.id, body: encodeDM(to, body) })) {
