@@ -75,6 +75,7 @@ const showAuthSuccess = (m) => showAuthMsg('success', m);
 
 function friendlyAuthError(msg) {
   const m = String(msg || '').toLowerCase();
+  if (!m || m.indexOf('failed to fetch') > -1 || m.indexOf('network') > -1 || m.indexOf('load failed') > -1 || m.indexOf('521') > -1) return 'Cannot reach Alaric servers. Wait a minute and try again. If it keeps failing, the database may be paused.';
   if (m.indexOf('rate limit') > -1) return 'Too many attempts. Please wait a few minutes and try again.';
   if (m.indexOf('not confirmed') > -1) return 'Email not confirmed yet. Check your inbox for the confirmation link.';
   if (m.indexOf('invalid login') > -1 || m.indexOf('invalid credentials') > -1) return 'Wrong email or password.';
@@ -206,9 +207,19 @@ const TABLES = {
   }
 };
 
+function isNetworkError(err) {
+  const m = String((err && err.message) || err || '').toLowerCase();
+  return m.indexOf('failed to fetch') > -1 || m.indexOf('network') > -1 || m.indexOf('load failed') > -1;
+}
 async function detectCloud() {
-  try { const r = await sb.from('profiles').select('id').limit(1); useCloud = !r.error; }
-  catch (e) { useCloud = false; }
+  try {
+    const r = await sb.from('profiles').select('id').limit(1);
+    if (r.error && isNetworkError(r.error)) throw r.error;
+    useCloud = !r.error;
+  } catch (e) {
+    useCloud = false;
+    if (isNetworkError(e)) throw e;
+  }
   return useCloud;
 }
 
@@ -386,6 +397,9 @@ async function enterApp(user) {
     $('app').classList.add('show');
     render({ keepScroll: false });
     toast('Welcome, ' + currentUser.first + (isAdmin() ? (useCloud ? ' · live shared mode' : ' · local mode (run supabase-setup.sql)') : '') + '!');
+  } catch (err) {
+    resetSession();
+    showAuthError(friendlyAuthError(err.message));
   } finally { entering = false; }
 }
 
@@ -1178,6 +1192,7 @@ const ACTIONS = {
   makeMember: (id) => changeAccess(id, { role: 'member', status: 'approved' }, 'Set to Member'),
 
   post: async (id, btn) => {
+    if (!isApproved()) return toast('Your account is still waiting for approval.', 'error');
     const title = ($('npTitle').value || '').trim(), body = ($('npBody').value || '').trim();
     const vis = (document.querySelector('input[name=vis]:checked') || {}).value || 'members';
     if (!title || !body) return toast('Title and details required', 'error');
@@ -1243,6 +1258,7 @@ const ACTIONS = {
     if (await deletePost(id)) { toast('Deleted'); render(); }
   },
   cmtSend: async (id) => {
+    if (!isApproved()) return toast('Your account is still waiting for approval.', 'error');
     const inp = Array.prototype.find.call(document.querySelectorAll('[data-cmt-input]'), (i) => i.dataset.cmtInput === id);
     const body = ((inp && inp.value) || '').trim();
     if (!body) return;
@@ -1473,6 +1489,11 @@ $('resetBtn').addEventListener('click', doForgot);
     if (event === 'SIGNED_OUT') resetSession();
     if (event === 'PASSWORD_RECOVERY') showRecoveryModal();
   });
-  const sess = await sb.auth.getSession();
-  if (sess.data && sess.data.session && sess.data.session.user) await enterApp(sess.data.session.user);
+  try {
+    const sess = await sb.auth.getSession();
+    if (sess.error && isNetworkError(sess.error)) throw sess.error;
+    if (sess.data && sess.data.session && sess.data.session.user) await enterApp(sess.data.session.user);
+  } catch (err) {
+    showAuthError(friendlyAuthError(err.message));
+  }
 })();
