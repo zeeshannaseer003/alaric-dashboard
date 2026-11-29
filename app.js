@@ -424,7 +424,7 @@ const pendingList = () => getProfiles().filter((p) => p.status === 'pending' && 
 function accessBanner() {
   if (isApproved()) return '';
   if (status === 'rejected') return '<div class="pending-banner"><b>Not approved.</b> Your account was not approved. Please contact the admin.</div>';
-  return '<div class="pending-banner"><b>Approval pending.</b> Admin approve karega. Uske baad aap question post kar sakte ho — woh aapko, doosre members ko, aur admin ko dikhegi.</div>';
+  return '<div class="pending-banner"><b>Waiting for approval.</b> You can look around. Posting, answering, and admin chat open after an admin approves you.</div>';
 }
 
 function canSeePost(post) {
@@ -912,10 +912,12 @@ function pageMemberHome() {
   const mine = getPosts().filter((p) => p.user_id === currentUser.id);
   const st = isApproved() ? 'Approved' : status === 'rejected' ? 'Rejected' : 'Pending';
   const tiles = [
-    ['✍️', 'Ask a question', 'Get help from other members', 'ask'],
-    ['💬', 'Questions', 'Browse and answer member questions', 'feed'],
-    ['🛟', 'Chat with admin', 'Private message to the Alaric team', 'chat'],
-    ['⭐', 'Premium services', 'Billing, credentialing, VA, marketing', 'premium']
+    ['1', 'Ask a question', 'Other members and admin can see it', 'ask'],
+    ['2', 'Questions', 'Read, answer, and react', 'feed'],
+    ['3', 'Chat with admin', 'Private. Members cannot message each other', 'chat'],
+    ['4', 'Saved', 'Questions you bookmarked', 'saved'],
+    ['5', 'Premium services', 'Billing, credentialing, desk, marketing', 'premium'],
+    ['6', 'My requests', 'Your consultation calls', 'myRequests']
   ];
   let h = '<div class="mh-hero"><div><div class="mh-kicker">Member dashboard</div><h1>Welcome, ' + esc(currentUser.first) + '</h1>' +
     '<p class="sub" style="margin:0">' + roleBadge(me.role ? me : { role, status }) + (currentUser.specialty ? ' <span style="color:var(--muted);font-size:.85rem">' + esc(currentUser.specialty) + '</span>' : '') + '</p></div>' +
@@ -927,14 +929,14 @@ function pageMemberHome() {
   }
   h += '<div class="stats">' + statCard('My questions', mine.length) + statCard('Status', st, true) + '</div>';
   h += '<div class="mh-actions">' + tiles.map((t) => '<button class="btn o mh-tile" data-act="nav" data-id="' + t[3] + '"><span class="mh-tile-icon">' + t[0] + '</span><span><b>' + t[1] + '</b><small>' + t[2] + '</small></span></button>').join('') + '</div>';
+  h += '<div class="disc-bar"><b>Member rules.</b> Questions are shared with approved members. Personal chat is only with admin. Never post a patient name, photo, or record.</div>';
 
   // Learning videos
   const vids = (cache.videos || []).filter((v) => v.active !== false).sort((a, b) => (a.sort || 0) - (b.sort || 0));
-  h += '<h2 class="ps-h2">Learning videos</h2>';
-  h += '<p class="sub" style="margin-top:-8px">Short guidance from the Alaric team. Free community help never requires upfront payment.</p>';
-  if (!vids.length) {
-    h += '<div class="card empty">Videos coming soon. Admin can add them from Content.</div>';
-  } else {
+  if (vids.length) {
+  h += '<h2 class="ps-h2">From Alaric</h2>';
+  h += '<p class="sub" style="margin-top:-8px">Short notes from the team. Do not post patient names or records.</p>';
+  
     h += '<div class="vid-row">';
     vids.forEach((v) => {
       const emb = youtubeEmbed(v.url);
@@ -1054,16 +1056,16 @@ function pageSaved() {
   const ids = cache.bookmarks.filter((b) => b.user_id === currentUser.id).map((b) => b.post_id);
   const posts = getPosts().filter((p) => ids.indexOf(p.id) >= 0 && canSeePost(p));
   let h = '<h1>Saved Posts</h1><p class="sub">Posts you bookmarked. Only you can see this list.</p>';
-  if (!posts.length) return h + '<div class="card empty">No saved posts yet. Open Questions and tap Save.</div>';
+  if (!posts.length) return h + '<div class="card empty">Nothing saved yet.<div style="margin-top:14px"><button class="btn" data-act="nav" data-id="feed">Browse questions</button></div></div>';
   return h + posts.map((p) => postCard(p, true)).join('');
 }
 
 function pageFeed() {
   const q = (window._feedQ || '').toLowerCase();
   const posts = getPosts().filter(canSeePost).filter((p) => !q || (p.title || '').toLowerCase().indexOf(q) > -1 || (p.body || '').toLowerCase().indexOf(q) > -1);
-  let h = '<h1>' + (isAdmin() ? 'All Questions (admin)' : 'Member Questions') + '</h1><p class="sub">' + (isAdmin() ? 'You see every question, including private and official.' : 'Only questions from members. You can answer them here.') + '</p>' +
-    '<div class="bar"><input class="search-bar" id="feedSearch" placeholder="Search..." value="' + esc(window._feedQ || '') + '"><button class="btn s o" data-act="refresh">Refresh</button></div>' + accessBanner();
-  if (!posts.length) return h + '<div class="card empty">No questions yet.</div>';
+  let h = '<h1>' + (isAdmin() ? 'All Questions (admin)' : 'Questions') + '</h1><p class="sub">' + (isAdmin() ? 'You see every question, including private and official.' : 'Approved members can read, answer, and react. Personal messages stay with admin.') + '</p>' +
+    '<div class="bar"><input class="search-bar" id="feedSearch" placeholder="Search questions" value="' + esc(window._feedQ || '') + '"><button class="btn s o" data-act="refresh">Refresh</button>' + (isAdmin() ? '' : '<button class="btn s" data-act="nav" data-id="ask">Ask</button>') + '</div>' + accessBanner();
+  if (!posts.length) return h + '<div class="card empty">No questions yet.' + (isAdmin() ? '' : '<div style="margin-top:14px"><button class="btn" data-act="nav" data-id="ask">Ask a question</button></div>') + '</div>';
   return h + posts.map((p) => postCard(p, true)).join('');
 }
 
@@ -1073,7 +1075,7 @@ function pageNewPost() {
   let vis = '<div class="vis-row"><label><input type="radio" name="vis" value="members" checked> All members</label>';
   if (isOfficial()) vis += '<label><input type="radio" name="vis" value="official"> Official only</label>';
   vis += '<label><input type="radio" name="vis" value="private"> Only me</label></div>';
-  return '<h1>Ask a Question</h1><p class="sub">' + (isAdmin() ? 'Admin post — members only see questions from members.' : 'Your question is visible to other members.') + '</p>' +
+  return '<h1>Ask a question</h1><p class="sub">' + (isAdmin() ? 'Admin post. Members only see questions written by members.' : 'Approved members can read this, answer it, and react. Choose Only me if it should stay private.') + '</p>' +
     '<div class="card"><div class="auth-field"><label>Title</label><input id="npTitle" placeholder="Title"></div><div class="auth-field"><label>Details</label><textarea id="npBody" rows="5"></textarea></div>' +
     '<div class="auth-field"><label>Image (optional)</label><input type="file" id="npImage" accept="image/*"><div id="npPreview"></div><p class="rq-note">Never upload anything that shows patient names or other patient information.</p></div>' + vis + '<button class="btn" data-act="post">Post question</button></div>';
 }
@@ -1105,7 +1107,7 @@ function pageChat() {
 
   if (!isAdmin()) {
     const admin = primaryAdmin();
-    let h = '<h1>Chat with Admin</h1><p class="sub">Sirf admin se. Doosre members se chat nahi.</p><div class="bar">' + refresh + '</div><div class="card"><div class="chat-box">';
+    let h = '<h1>Chat with admin</h1><p class="sub">Only the Alaric admin can see this. You cannot message other members.</p><div class="bar">' + refresh + '</div><div class="card"><div class="chat-box">';
     if (!admin) return h + '<div class="empty">Admin abhi available nahi.</div></div></div>';
     const msgs = threadMsgs(currentUser.id);
     h += msgs.length ? msgs.map((m) => chatBubble(m)).join('') : '<div class="empty">Abhi koi message nahi.</div>';
@@ -1136,7 +1138,7 @@ function pageProfile() {
     (p.photo ? '<img class="profile-photo" src="' + esc(p.photo) + '" alt="">' : '<div class="profile-photo-ph">' + esc(letter) + '</div>') +
     '<label class="photo-btn">Change photo<input type="file" id="photoInput" accept="image/*"></label>' +
     '<div style="margin-bottom:12px">' + roleBadge(p.role ? p : { role, status }) + '</div>' +
-    field('Name', fullName(currentUser)) + field('Email', currentUser.email) + field('Specialty', currentUser.specialty) + field('Role', role) +
+    field('Name', fullName(currentUser)) + field('Email', isAdmin() ? currentUser.email : currentUser.email) + field('Specialty', currentUser.specialty || 'Not set') + field('Account', (isApproved() ? 'Approved ' : status + ' ') + role) +
     '<div class="auth-field"><label>Short bio (optional)</label><textarea id="profBio" rows="3" maxlength="300" placeholder="Your professional background, max 300 characters">' + esc(p.bio || '') + '</textarea></div>' +
     '<button class="btn s" data-act="saveBio">Save bio</button></div>';
 }
