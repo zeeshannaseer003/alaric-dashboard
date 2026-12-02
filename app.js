@@ -964,7 +964,8 @@ function pageMemberHome() {
   if (!recent.length) h += '<div class="card empty">No questions yet. When members post, they show up here.</div>';
   else {
     recent.forEach((q) => {
-      h += '<button class="card" data-act="nav" data-id="feed" style="display:block;width:100%;text-align:left;cursor:pointer;color:inherit"><div class="post-title">' + esc(q.title) + '</div><div class="post-meta"><span>' + esc(publicName(q.user_id)) + '</span><span>' + esc(String(q.created || '').slice(0, 10)) + '</span></div></button>';
+      const n = getComments().filter((cm) => cm.post_id === q.id).length;
+      h += '<button class="card" data-act="nav" data-id="feed" style="display:block;width:100%;text-align:left;cursor:pointer;color:inherit"><div class="post-title">' + esc(q.title) + '</div><div class="post-meta"><span>' + esc(publicName(q.user_id)) + '</span><span>' + n + ' answers</span><span>' + esc(String(q.created || '').slice(0, 10)) + '</span></div></button>';
     });
   }
   h += '<div class="mh-actions">' + tiles.map((t) => '<button class="btn o mh-tile" data-act="nav" data-id="' + t[3] + '"><span class="mh-tile-icon">' + t[0] + '</span><span><b>' + t[1] + '</b><small>' + t[2] + '</small></span></button>').join('') + '</div>';
@@ -1049,9 +1050,13 @@ function pageAdminOverview() {
 }
 
 function pageAdminMembers() {
-  const profiles = getProfiles().slice().sort((a, b) => byCreated(b, a));
-  let h = '<h1>Members</h1><p class="sub">Grant Official or Admin. New users = members only.</p>';
-  if (!profiles.length) return h + '<div class="card empty">No members yet</div>';
+  const all = getProfiles().slice().sort((a, b) => byCreated(b, a));
+  const f = window._memFilter || 'all';
+  const profiles = all.filter((p) => f === 'all' ? true : f === 'pending' ? p.status === 'pending' : f === 'approved' ? p.status === 'approved' : p.role === f);
+  const chip = (id, label) => '<button class="btn s ' + (f === id ? '' : 'o') + '" data-act="memFilter" data-id="' + id + '">' + label + '</button>';
+  let h = '<h1>Members</h1><p class="sub">New signups stay members until you change them. Owner cannot be edited.</p>';
+  h += '<div class="bar">' + chip('all','All') + chip('pending','Pending') + chip('approved','Approved') + chip('official','Official') + '</div>';
+  if (!profiles.length) return h + '<div class="card empty">No one in this filter.</div>';
   h += '<div class="card"><div class="table-wrap"><table><tr><th>Name</th><th>Email</th><th>Specialty</th><th>Role</th><th>Status</th><th>Actions</th></tr>';
   profiles.forEach((p) => {
     const owner = isAdminEmail(p.email), self = p.id === currentUser.id, id = esc(p.id);
@@ -1134,10 +1139,10 @@ function pageNewPost() {
 
 function pageSeeAll() {
   const posts = getPosts().slice().sort((a, b) => byCreated(b, a));
-  let h = '<h1>See all</h1><p class="sub">Admin only. Har question, answer, reaction, aur har member ki personal chat.</p>';
+  let h = '<h1>See all</h1><p class="sub">Admin only. Every question, answer, reaction, and private chat.</p>';
   h += '<div class="stats">' + statCard('Questions', posts.length) + statCard('Answers', getComments().length) + statCard('Reactions', getLikes().length) + statCard('Messages', getChat().filter((m) => dmParse(m.body)).length) + '</div>';
   h += '<h2 style="font-size:1.05rem;margin:8px 0 10px">All questions</h2>';
-  h += posts.length ? posts.map((p) => postCard(p, false)).join('') : '<div class="card empty">Koi question nahi.</div>';
+  h += posts.length ? posts.map((p) => postCard(p, false)).join('') : '<div class="card empty">No questions yet.</div>';
   h += '<h2 style="font-size:1.05rem;margin:8px 0 10px">Personal chats</h2>';
   let any = false;
   getProfiles().filter((p) => !isAdminProfile(p)).forEach((p) => {
@@ -1146,7 +1151,7 @@ function pageSeeAll() {
     any = true;
     h += '<div class="card"><b>' + esc(fullName(p)) + '</b> <span style="color:var(--muted);font-size:.85rem">' + esc(p.email || '') + '</span>' + msgs.map((m) => chatBubble(m)).join('') + '</div>';
   });
-  return h + (any ? '' : '<div class="card empty">Koi personal message nahi.</div>');
+  return h + (any ? '' : '<div class="card empty">No private messages yet.</div>');
 }
 
 function chatInputBar(to, placeholder) {
@@ -1162,7 +1167,7 @@ function pageChat() {
     let h = '<h1>Chat with admin</h1><p class="sub">Only the Alaric admin can see this. You cannot message other members.</p><div class="bar">' + refresh + '</div><div class="card"><div class="chat-box">';
     if (!admin) return h + '<div class="empty">Admin abhi available nahi.</div></div></div>';
     const msgs = threadMsgs(currentUser.id);
-    h += msgs.length ? msgs.map((m) => chatBubble(m)).join('') : '<div class="empty">Abhi koi message nahi.</div>';
+    h += msgs.length ? msgs.map((m) => chatBubble(m)).join('') : '<div class="empty">No messages yet. Write the first one.</div>';
     return h + '</div>' + chatInputBar(admin.id, 'Message admin...') + '</div>';
   }
 
@@ -1208,6 +1213,7 @@ async function changeAccess(id, patch, doneMsg, confirmMsg) {
 
 const ACTIONS = {
   nav: (id) => goTo(id),
+  memFilter: (id) => { window._memFilter = id; render(); },
   logout: () => logout(),
   refresh: async () => { await loadAllData(currentUser.id); toast('Refreshed'); render(); },
   toggle: (id, el) => {
