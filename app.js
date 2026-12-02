@@ -957,7 +957,16 @@ function pageMemberHome() {
     h += '<div class="card verify-card"><div><b>Get verified</b><div class="sub" style="margin:4px 0 0">Ask the admin to review your account so you can post and answer questions.</div></div>' +
       (me.verifyRequested ? '<span class="pill warn">Request sent</span>' : '<button class="btn" data-act="requestVerify">Request verification</button>') + '</div>';
   }
-  h += '<div class="stats">' + statCard('My questions', mine.length) + statCard('Status', st, true) + '</div>';
+  const myReqs = (cache.requests || []).filter((r) => r.user_id === currentUser.id);
+  h += '<div class="stats">' + statCard('My questions', mine.length) + statCard('My requests', myReqs.length) + statCard('Status', st, true) + '</div>';
+  const recent = getPosts().filter(canSeePost).sort((a, b) => String(b.created || '').localeCompare(String(a.created || ''))).slice(0, 3);
+  h += '<h2 class="ps-h2">Latest questions</h2>';
+  if (!recent.length) h += '<div class="card empty">No questions yet. When members post, they show up here.</div>';
+  else {
+    recent.forEach((q) => {
+      h += '<button class="card" data-act="nav" data-id="feed" style="display:block;width:100%;text-align:left;cursor:pointer;color:inherit"><div class="post-title">' + esc(q.title) + '</div><div class="post-meta"><span>' + esc(publicName(q.user_id)) + '</span><span>' + esc(String(q.created || '').slice(0, 10)) + '</span></div></button>';
+    });
+  }
   h += '<div class="mh-actions">' + tiles.map((t) => '<button class="btn o mh-tile" data-act="nav" data-id="' + t[3] + '"><span class="mh-tile-icon">' + t[0] + '</span><span><b>' + t[1] + '</b><small>' + t[2] + '</small></span></button>').join('') + '</div>';
   h += '<div class="disc-bar"><b>Member rules.</b> Questions are shared with approved members. Personal chat is only with admin. Never post a patient name, photo, or record.</div>';
 
@@ -1012,9 +1021,11 @@ function pageMemberHome() {
 function pageAdminOverview() {
   const profiles = getProfiles(), waiting = pendingList().sort((a, b) => (b.verifyRequested ? 1 : 0) - (a.verifyRequested ? 1 : 0));
   const approved = profiles.filter((p) => p.status === 'approved').length;
-  let h = '<h1>Approve members</h1><p class="sub">Yahan se approval do. Approve ke baad unki questions aapko, unko, aur baaki members ko dikhengi.</p>';
+  const newReqs = (cache.requests || []).filter((r) => r.status === 'new').length;
+  let h = '<h1>Approve members</h1><p class="sub">Approve people here. After that they can post, answer, and chat with you.</p>';
   if (!useCloud) h += '<div class="pending-banner"><b>Shared mode off.</b> Run supabase-setup.sql in the Supabase SQL Editor so members share live data.</div>';
-  h += '<div class="stats">' + statCard('Waiting', waiting.length) + statCard('Approved', approved) + statCard('Questions', getPosts().length) + '</div>';
+  h += '<div class="stats">' + statCard('Waiting', waiting.length) + statCard('Approved', approved) + statCard('Questions', getPosts().length) + statCard('New requests', newReqs) + '</div>';
+  h += '<div class="bar"><button class="btn s" data-act="nav" data-id="services">Service requests</button><button class="btn s o" data-act="nav" data-id="feed">All questions</button><button class="btn s o" data-act="nav" data-id="chat">Member chat</button><button class="btn s o" data-act="nav" data-id="seeAll">See all</button></div>';
   h += '<div class="card"><h2 style="font-size:1.05rem;margin-bottom:12px">Pending approval</h2>';
   if (!waiting.length) h += '<p class="empty">Koi naya member wait nahi kar raha.</p>';
   waiting.forEach((p) => {
@@ -1022,7 +1033,17 @@ function pageAdminOverview() {
       '<div><b>' + esc(fullName(p)) + '</b>' + (p.verifyRequested ? ' <span class="pill warn">verification requested</span>' : '') + '<div style="color:var(--muted);font-size:.85rem">' + esc(p.email || '') + ' · ' + esc(p.specialty || 'No specialty') + '</div></div>' +
       '<div><button class="btn s ok" data-act="approve" data-id="' + esc(p.id) + '">Approve</button> <button class="btn s d" data-act="reject" data-id="' + esc(p.id) + '">Reject</button></div></div>';
   });
-  h += '</div><p class="sub">Approved members ki baat <b>All Questions</b> mein aapko dikhegi. Woh khud bhi apni post dekhenge, aur doosre members bhi.</p>';
+  h += '</div>';
+  const by = {};
+  profiles.forEach((p) => { const s = p.specialty || 'Not set'; by[s] = (by[s] || 0) + 1; });
+  const keys = Object.keys(by).sort();
+  h += '<div class="card"><h2 style="font-size:1.05rem;margin-bottom:12px">By specialty</h2>';
+  if (!keys.length) h += '<p class="empty">No members yet</p>';
+  else {
+    h += '<table><tr><th>Specialty</th><th>People</th></tr>';
+    keys.forEach((k) => { h += '<tr><td>' + esc(k) + '</td><td>' + by[k] + '</td></tr>'; });
+    h += '</table></div>';
+  }
   return h;
 }
 
