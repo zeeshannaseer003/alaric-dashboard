@@ -1042,8 +1042,9 @@ function pageAdminOverview() {
   else {
     h += '<table><tr><th>Specialty</th><th>People</th></tr>';
     keys.forEach((k) => { h += '<tr><td>' + esc(k) + '</td><td>' + by[k] + '</td></tr>'; });
-    h += '</table></div>';
+    h += '</table>';
   }
+  h += '</div>';
   return h;
 }
 
