@@ -208,8 +208,18 @@ const TABLES = {
 };
 
 function isNetworkError(err) {
+  const m = String((err && (err.message || err)) || '').toLowerCase();
+  return m.indexOf('failed to fetch') > -1 || m.indexOf('network') > -1 || m.indexOf('load failed') > -1 || m.indexOf('521') > -1;
+}
+function friendlyDbError(err) {
   const m = String((err && err.message) || err || '').toLowerCase();
-  return m.indexOf('failed to fetch') > -1 || m.indexOf('network') > -1 || m.indexOf('load failed') > -1;
+  if (isNetworkError(err)) return 'Cannot reach the server. Wait a minute and try again.';
+  if (m.indexOf('jwt') > -1 || m.indexOf('session') > -1) return 'Your session expired. Log out and log in again.';
+  if (m.indexOf('row-level security') > -1 || m.indexOf('permission') > -1 || m.indexOf('42501') > -1) return 'You do not have permission for that.';
+  if (m.indexOf('duplicate') > -1 || m.indexOf('23505') > -1) return 'That is already saved.';
+  if (m.indexOf('payload too large') > -1 || m.indexOf('entity too large') > -1) return 'That image is too large. Choose a smaller one.';
+  if (m.indexOf('relation') > -1 && m.indexOf('does not exist') > -1) return 'A database table is missing. Ask the admin to run the setup SQL.';
+  return (err && err.message) || 'Could not save. Try again.';
 }
 async function detectCloud() {
   try {
@@ -236,10 +246,16 @@ async function loadAllData(selfId) {
     let q = sb.from(t.table).select(t.cols || '*');
     if (t.order) q = q.order(t.order[0], { ascending: t.order[1] });
     const r = await q;
-    if (r.error) { console.error('load ' + k, r.error); if (k === 'requests') requestsTable = false; return; } // keep old cache on error
+    if (r.error) {
+      console.error('load ' + k, r.error);
+      if (k === 'requests') requestsTable = false;
+      else cache._loadError = friendlyDbError(r.error);
+      return;
+    }
     cache[k] = (r.data || []).map(t.from);
     if (k === 'requests') requestsTable = true;
   }));
+  if (cache._loadError) { toast(cache._loadError, 'error'); cache._loadError = ''; }
   // load only my own photo
   if (selfId) {
     const r = await sb.from('profiles').select('photo').eq('id', selfId).maybeSingle();
@@ -279,7 +295,7 @@ async function saveProfile(patch, opts) {
     // roll back the optimistic change
     if (snapshot) cache.profiles[i >= 0 ? i : cache.profiles.length - 1] = snapshot;
     else cache.profiles = cache.profiles.filter((x) => x.id !== patch.id);
-    toast(r.error.message, 'error');
+    toast(friendlyDbError(r.error), 'error');
     return false;
   }
   return true;
@@ -289,7 +305,7 @@ async function addRecord(kind, row) {
   const t = TABLES[kind];
   if (useCloud) {
     const r = await sb.from(t.table).insert(t.to(row)).select().single();
-    if (r.error) { toast(r.error.message, 'error'); return null; }
+    if (r.error) { toast(friendlyDbError(r.error), 'error'); return null; }
     row = t.from(r.data);
   } else {
     row = Object.assign({}, row, { id: uid(), created: new Date().toISOString() });
@@ -303,10 +319,10 @@ async function deletePost(pid) {
   if (useCloud) {
     for (const tbl of ['likes', 'comments']) {
       const r = await sb.from(tbl).delete().eq('post_id', pid);
-      if (r.error) { toast(r.error.message, 'error'); return false; }
+      if (r.error) { toast(friendlyDbError(r.error), 'error'); return false; }
     }
     const r = await sb.from('posts').delete().eq('id', pid);
-    if (r.error) { toast(r.error.message, 'error'); return false; }
+    if (r.error) { toast(friendlyDbError(r.error), 'error'); return false; }
   }
   cache.posts = cache.posts.filter((p) => p.id !== pid);
   cache.comments = cache.comments.filter((c) => c.post_id !== pid);
@@ -325,7 +341,7 @@ async function toggleLike(postId, userId) {
   if (r.error) { // undo
     if (had) cache.likes.push({ post_id: postId, user_id: userId });
     else cache.likes = cache.likes.filter((l) => !(l.post_id === postId && l.user_id === userId));
-    toast(r.error.message, 'error');
+    toast(friendlyDbError(r.error), 'error');
   }
 }
 
@@ -345,7 +361,7 @@ async function toggleBookmark(postId, userId) {
   if (r.error) {
     if (had) cache.bookmarks.push({ post_id: postId, user_id: userId });
     else cache.bookmarks = cache.bookmarks.filter((b) => !(b.post_id === postId && b.user_id === userId));
-    toast(r.error.message, 'error');
+    toast(friendlyDbError(r.error), 'error');
   }
 }
 
@@ -670,7 +686,7 @@ async function updateRequest(id, patch) {
     if ('acceptedSlot' in patch) row.accepted_slot = patch.acceptedSlot;
     if ('adminNote' in patch) row.admin_note = patch.adminNote;
     const r = await sb.from('service_requests').update(row).eq('id', id).select();
-    if (r.error) { toast(r.error.message, 'error'); return false; }
+    if (r.error) { toast(friendlyDbError(r.error), 'error'); return false; }
     if (!r.data || !r.data.length) { toast('Not allowed. Check the service_requests policies in Supabase.', 'error'); return false; }
   }
   Object.assign(r0, patch);
@@ -1219,7 +1235,7 @@ const ACTIONS = {
     if (!confirm('Remove this video from Home?')) return;
     if (useCloud) {
       const r = await sb.from('learning_videos').delete().eq('id', id);
-      if (r.error) return toast(r.error.message, 'error');
+      if (r.error) return toast(friendlyDbError(r.error), 'error');
     }
     cache.videos = (cache.videos || []).filter((v) => v.id !== id);
     toast('Removed'); render();
