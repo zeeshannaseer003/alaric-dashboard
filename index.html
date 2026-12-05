@@ -1,1 +1,86 @@
-PLACEHOLDER_INDEX
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alaric — Health provider community</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,680&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zeeshannaseer003/alaric-dashboard@999d758/theme-stub.css" onerror="">
+<style id="base-from-cdn"></style>
+<link rel="stylesheet" href="theme-clinical.css">
+</head>
+<body>
+<div class="auth-screen" id="authScreen">
+  <aside class="auth-brand">
+    <div class="auth-brand-mark">A</div>
+    <p class="auth-brand-kicker">Alaric Health</p>
+    <h2>A quieter room for clinicians.</h2>
+    <p>Questions in the open. Private messages only with admin. Membership starts when you approve it.</p>
+    <ul>
+      <li>Specialty on every profile</li>
+      <li>Answers and reactions on questions</li>
+      <li>Billing, credentialing, and desk support</li>
+    </ul>
+  </aside>
+  <div class="auth-box">
+    <div class="auth-logo"><div class="auth-logo-icon">A</div><span>Alaric</span></div>
+    <p class="auth-sub">Health provider community</p>
+    <div class="auth-tabs" id="authTabs">
+      <button class="on" data-tab="login">Login</button>
+      <button data-tab="signup">Create Account</button>
+    </div>
+    <div class="auth-error" id="authError"></div>
+    <div class="auth-success" id="authSuccess"></div>
+    <div id="loginForm">
+      <div class="auth-field"><label>Email</label><input type="email" id="loginId" placeholder="you@example.com" autocomplete="email"></div>
+      <div class="auth-field"><label>Password</label>
+        <div class="pw-wrap"><input type="password" id="loginPw" placeholder="Enter password" autocomplete="current-password"><button type="button" class="pw-toggle" data-target="loginPw">Show</button></div>
+      </div>
+      <div class="auth-links"><button type="button" class="link" id="forgotLink">Forgot password?</button></div>
+      <button class="auth-btn" id="loginBtn">Login</button>
+    </div>
+    <div id="forgotForm" style="display:none">
+      <p class="auth-sub" style="margin-bottom:16px;text-align:left">Enter your account email for a reset link.</p>
+      <div class="auth-field"><label>Email</label><input type="email" id="fpId" placeholder="you@example.com"></div>
+      <button class="auth-btn" id="resetBtn">Send Reset Link</button>
+      <button class="auth-btn o" id="backToLogin" style="margin-top:8px">Back to Login</button>
+    </div>
+    <div id="signupForm" style="display:none">
+      <div class="auth-row">
+        <div class="auth-field"><label>First name</label><input id="suFirst" placeholder="First"></div>
+        <div class="auth-field"><label>Last name</label><input id="suLast" placeholder="Last"></div>
+      </div>
+      <div class="auth-field"><label>Email</label><input type="email" id="suId" placeholder="you@example.com" autocomplete="email"></div>
+      <div class="auth-field"><label>Password</label>
+        <div class="pw-wrap"><input type="password" id="suPw" placeholder="Strong password" autocomplete="new-password"><button type="button" class="pw-toggle" data-target="suPw">Show</button></div>
+        <div class="pw-strength"><div class="pw-strength-bar" id="pwBar"></div></div>
+        <p class="pw-hint" id="pwHint">8+ characters, a number, and a symbol</p>
+      </div>
+      <div class="auth-field"><label>Medical specialty</label><select id="suSpec"><option value="">Select specialty</option></select></div>
+      <button class="auth-btn" id="signupBtn">Create Account</button>
+    </div>
+    <p class="real-badge">Secure login · Admin approval required</p>
+  </div>
+</div>
+<div class="app" id="app">
+  <aside class="side" id="side"></aside>
+  <main class="main" id="c"></main>
+</div>
+<script>
+/* Load base CSS from the last full index stylesheet snapshot */
+(async function(){
+  try {
+    const r = await fetch('https://cdn.jsdelivr.net/gh/zeeshannaseer003/alaric-dashboard@999d758/index.html');
+    const t = await r.text();
+    const m = t.match(/<style>([\s\S]*?)<\/style>/);
+    if (m) {
+      const s = document.getElementById('base-from-cdn');
+      if (s) s.textContent = m[1];
+    }
+  } catch (e) {}
+})();
+</script>
+<script src="app.js"></script>
+</body>
+</html>
