@@ -1,0 +1,35 @@
+/* Alaric clinical blue-white override */
+:root{
+  --bg:#f4f7fb !important;--fg:#0f172a !important;--card:#ffffff !important;--card-2:#eef4fb !important;
+  --border:rgba(15,23,42,.10) !important;--muted:#64748b !important;--muted-2:#94a3b8 !important;
+  --ok:#059669 !important;--ok-bg:rgba(5,150,105,.12) !important;
+  --warn:#d97706 !important;--warn-bg:rgba(217,119,6,.12) !important;
+  --bad:#dc2626 !important;--bad-bg:rgba(220,38,38,.10) !important;
+  --side:#0b1f3a !important;--p:#2563eb !important;--p-2:#1d4ed8 !important;--p-hover:#3b82f6 !important;
+  --ink:#ffffff !important;--shadow:0 12px 40px rgba(15,23,42,.08) !important;
+}
+body{background:#f4f7fb !important;color:#0f172a !important}
+.side{background:#0b1f3a !important;color:#e8eef8 !important;border-right:1px solid rgba(255,255,255,.08) !important}
+.nav{color:#9fb0c9 !important}
+.nav:hover{background:rgba(255,255,255,.08) !important;color:#fff !important}
+.nav.on{background:rgba(37,99,235,.35) !important;color:#fff !important}
+.nav-sec{color:#9fb0c9 !important}
+.user-info{background:rgba(255,255,255,.06) !important;border-color:rgba(255,255,255,.1) !important}
+.logout-btn{border-color:rgba(255,255,255,.15) !important;color:#9fb0c9 !important}
+.auth-box,.card{background:#fff !important;color:#0f172a !important;border-color:rgba(15,23,42,.1) !important}
+.auth-field input,.auth-field select,textarea,.search-bar,.bar input{background:#fff !important;color:#0f172a !important;border-color:rgba(15,23,42,.12) !important}
+.auth-tabs{background:#eef4fb !important}
+.auth-btn,.btn{background:#2563eb !important;color:#fff !important}
+.auth-btn.o,.btn.o{background:transparent !important;color:#0f172a !important;border:1px solid rgba(15,23,42,.15) !important}
+.auth-logo-icon,.logo-icon,.auth-brand-mark,.user-info .av{background:#2563eb !important;color:#fff !important}
+.comment,.chat-msg{background:#eef4fb !important}
+.pill,.badge-role.member{background:#e8eef8 !important}
+.disc-bar{background:#eef4fb !important;color:#64748b !important}
+.logo-kicker{color:#93c5fd !important}
+.stat .v,.post-title,h1{color:#0f172a !important}
+.risk-row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid rgba(15,23,42,.08)}
+.risk-row:last-child{border-bottom:0}
+.risk-row input{margin-top:4px;width:18px;height:18px;accent-color:#2563eb}
+.risk-row label{flex:1;cursor:pointer}
+.risk-row label b{display:block;margin-bottom:2px}
+.risk-row label span{color:#64748b;font-size:.88rem}
