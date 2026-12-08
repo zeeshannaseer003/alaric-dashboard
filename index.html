@@ -6,8 +6,7 @@
 <title>Alaric — Health provider community</title>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,680&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zeeshannaseer003/alaric-dashboard@999d758/theme-stub.css" onerror="">
-<style id="base-from-cdn"></style>
+<style id="base-css"></style>
 <link rel="stylesheet" href="theme-clinical.css">
 </head>
 <body>
@@ -68,17 +67,23 @@
   <main class="main" id="c"></main>
 </div>
 <script>
-/* Load base CSS from the last full index stylesheet snapshot */
-(async function(){
-  try {
-    const r = await fetch('https://cdn.jsdelivr.net/gh/zeeshannaseer003/alaric-dashboard@999d758/index.html');
-    const t = await r.text();
-    const m = t.match(/<style>([\s\S]*?)<\/style>/);
-    if (m) {
-      const s = document.getElementById('base-from-cdn');
-      if (s) s.textContent = m[1];
-    }
-  } catch (e) {}
+(async function loadBaseCss() {
+  const urls = [
+    'https://cdn.jsdelivr.net/gh/zeeshannaseer003/alaric-dashboard@999d758/index.html',
+    'https://raw.githubusercontent.com/zeeshannaseer003/alaric-dashboard/999d758/index.html'
+  ];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { cache: 'force-cache' });
+      if (!r.ok) continue;
+      const t = await r.text();
+      const m = t.match(/<style>([\s\S]*?)<\/style>/i);
+      if (m) {
+        document.getElementById('base-css').textContent = m[1];
+        break;
+      }
+    } catch (e) {}
+  }
 })();
 </script>
 <script src="app.js"></script>
