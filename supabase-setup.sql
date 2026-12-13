@@ -4,7 +4,6 @@
 -- Do NOT paste "supabase secrets" or CLI commands here.
 -- ============================================================
 
--- ---------- drop old (order matters for FKs) ----------
 drop table if exists public.likes cascade;
 drop table if exists public.comments cascade;
 drop table if exists public.posts cascade;
@@ -14,7 +13,6 @@ drop table if exists public.notifications cascade;
 drop table if exists public.email_outbox cascade;
 drop table if exists public.profiles cascade;
 
--- ---------- profiles ----------
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
@@ -24,17 +22,19 @@ create table public.profiles (
   role text not null default 'member',
   status text not null default 'pending',
   tier text default null,
+  bio text,
   photo text,
+  verify_requested boolean not null default false,
   created_at timestamptz default now()
 );
 
--- ---------- community ----------
 create table public.posts (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null,
   body text not null,
   visibility text not null default 'members',
+  image text,
   created_at timestamptz default now()
 );
 
@@ -59,7 +59,6 @@ create table public.chat_messages (
   created_at timestamptz default now()
 );
 
--- ---------- admin / ops ----------
 create table public.activity_logs (
   id uuid primary key default gen_random_uuid(),
   actor_id uuid references auth.users(id) on delete set null,
@@ -91,7 +90,6 @@ create table public.email_outbox (
   sent_at timestamptz
 );
 
--- ---------- indexes ----------
 create index profiles_status_idx on public.profiles (status);
 create index profiles_role_idx on public.profiles (role);
 create index posts_created_idx on public.posts (created_at desc);
@@ -100,7 +98,6 @@ create index chat_created_idx on public.chat_messages (created_at desc);
 create index activity_logs_created_idx on public.activity_logs (created_at desc);
 create index notifications_user_created_idx on public.notifications (user_id, created_at desc);
 
--- ---------- RLS ----------
 alter table public.profiles enable row level security;
 alter table public.posts enable row level security;
 alter table public.comments enable row level security;
@@ -110,50 +107,26 @@ alter table public.activity_logs enable row level security;
 alter table public.notifications enable row level security;
 alter table public.email_outbox enable row level security;
 
-create policy "profiles_all" on public.profiles
-  for all to authenticated using (true) with check (true);
+create policy "profiles_all" on public.profiles for all to authenticated using (true) with check (true);
+create policy "posts_all" on public.posts for all to authenticated using (true) with check (true);
+create policy "comments_all" on public.comments for all to authenticated using (true) with check (true);
+create policy "likes_all" on public.likes for all to authenticated using (true) with check (true);
+create policy "chat_all" on public.chat_messages for all to authenticated using (true) with check (true);
+create policy "activity_all" on public.activity_logs for all to authenticated using (true) with check (true);
+create policy "notifications_select_own" on public.notifications for select to authenticated using (auth.uid() = user_id);
+create policy "notifications_update_own" on public.notifications for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "notifications_insert_auth" on public.notifications for insert to authenticated with check (true);
 
-create policy "posts_all" on public.posts
-  for all to authenticated using (true) with check (true);
-
-create policy "comments_all" on public.comments
-  for all to authenticated using (true) with check (true);
-
-create policy "likes_all" on public.likes
-  for all to authenticated using (true) with check (true);
-
-create policy "chat_all" on public.chat_messages
-  for all to authenticated using (true) with check (true);
-
-create policy "activity_all" on public.activity_logs
-  for all to authenticated using (true) with check (true);
-
-create policy "notifications_select_own" on public.notifications
-  for select to authenticated using (auth.uid() = user_id);
-
-create policy "notifications_update_own" on public.notifications
-  for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
-
-create policy "notifications_insert_auth" on public.notifications
-  for insert to authenticated with check (true);
-
--- ---------- optional: auto profile on auth signup ----------
 create or replace function public.handle_new_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
+returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.profiles (id, email, first_name, last_name, specialty, role, status)
+  insert into public.profiles (id, email, first_name, last_name, specialty, role, status, verify_requested)
   values (
-    new.id,
-    new.email,
+    new.id, new.email,
     coalesce(new.raw_user_meta_data->>'first_name', ''),
     coalesce(new.raw_user_meta_data->>'last_name', ''),
     coalesce(new.raw_user_meta_data->>'specialty', ''),
-    'member',
-    'pending'
+    'member', 'pending', false
   )
   on conflict (id) do nothing;
   return new;
