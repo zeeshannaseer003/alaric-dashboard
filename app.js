@@ -15,6 +15,7 @@
     document.body.insertAdjacentHTML('afterbegin', '<p style="padding:24px;font-family:system-ui">Could not load Alaric. Hard-refresh or check network.</p>');
     return;
   }
+  src += "\n;try{window.getAlaricUser=function(){return currentUser};window.setAlaricUser=function(u){currentUser=u};window.getAlaricCloud=function(){return useCloud};}catch(e){}";
   (0, eval)(src);
 
   if (typeof cache !== 'undefined' && !cache.activity) cache.activity = [];
@@ -22,15 +23,17 @@
   if (typeof window._auditFilter === 'undefined') window._auditFilter = 'all';
 
   async function logActivity(action, target, detail) {
-    if (!currentUser) return;
+    var cu = (typeof window.getAlaricUser === 'function' && window.getAlaricUser()) || null;
+    if (!cu) return;
     const row = {
-      actor_id: currentUser.id,
+      actor_id: cu.id,
       action: String(action || '').slice(0, 80),
       target: String(target || '').slice(0, 200),
       detail: String(detail || '').slice(0, 400)
     };
     try {
-      if (useCloud && activityTable) {
+      var cloud = (typeof window.getAlaricCloud === 'function' && window.getAlaricCloud()) || false;
+      if (cloud && activityTable) {
         const r = await sb.from('activity_logs').insert({
           actor_id: row.actor_id, action: row.action, target: row.target || null, detail: row.detail || null
         }).select().single();
@@ -55,7 +58,9 @@
   window.logActivity = logActivity;
 
   async function loadActivityOnce() {
-    if (!currentUser || !useCloud) return;
+    var cu = (typeof window.getAlaricUser === 'function' && window.getAlaricUser()) || null;
+    var cloud = (typeof window.getAlaricCloud === 'function' && window.getAlaricCloud()) || false;
+    if (!cu || !cloud) return;
     try {
       const r = await sb.from('activity_logs')
         .select('id,actor_id,action,target,detail,created_at')
@@ -86,7 +91,7 @@
   }
 
   window.pageActivity = function () {
-    if (!isAdmin()) return '<div class="card empty">Admin only.</div>';
+    if (typeof isAdmin !== 'function' || !isAdmin()) return '<div class="card empty">Admin only.</div>';
     const filter = window._auditFilter || 'all';
     const all = (cache.activity || []).slice()
       .sort(function (a, b) { return String(b.created || '').localeCompare(String(a.created || '')); });
@@ -95,13 +100,12 @@
       return '<button class="btn s ' + (filter === id ? '' : 'o') + '" data-act="auditFilter" data-id="' + id + '">' + label + '</button>';
     };
     let h = '<h1>Audit trail</h1><p class="sub">Who did what, and when. Approvals, roles, posts, and service decisions.</p>';
-    if (useCloud && !activityTable) {
+    var cloud = (typeof window.getAlaricCloud === 'function' && window.getAlaricCloud()) || false;
+    if (cloud && !activityTable) {
       h += '<div class="pending-banner"><b>Audit table missing.</b> In Supabase SQL Editor run the activity_logs section from supabase-setup.sql so the trail is shared across devices.</div>';
     }
     h += '<div class="stats">' +
-      statCard('Events', all.length) +
-      statCard('Showing', rows.length) +
-      statCard('Source', useCloud && activityTable ? 'Shared' : 'Local', true) +
+      (typeof statCard === 'function' ? statCard('Events', all.length) + statCard('Showing', rows.length) + statCard('Source', cloud && activityTable ? 'Shared' : 'Local', true) : '') +
       '</div>';
     h += '<div class="bar">' +
       chip('all', 'All') + chip('access', 'Access') + chip('posts', 'Posts') +
@@ -141,7 +145,7 @@
   }
 
   window.pageRisk = function () {
-    if (!isAdmin()) return '<div class="card empty">Admin only.</div>';
+    if (typeof isAdmin !== 'function' || !isAdmin()) return '<div class="card empty">Admin only.</div>';
     const st = riskState();
     const done = RISK_ITEMS.filter(function (it) { return !!st[it.id]; }).length;
     const pct = Math.round((done / RISK_ITEMS.length) * 100);
@@ -150,7 +154,7 @@
     else if (pct >= 50) level = 'In progress';
     else if (pct > 0) level = 'Early';
     let h = '<h1>Risk checklist</h1><p class="sub">Lightweight security review for Alaric. Not a full HIPAA risk analysis - a dashboard checklist you can update anytime.</p>';
-    h += '<div class="stats">' + statCard('Done', done + ' / ' + RISK_ITEMS.length) + statCard('Score', pct + '%') + statCard('Status', level, true) + '</div>';
+    h += '<div class="stats">' + (typeof statCard === 'function' ? statCard('Done', done + ' / ' + RISK_ITEMS.length) + statCard('Score', pct + '%') + statCard('Status', level, true) : '') + '</div>';
     h += '<div class="disc-bar"><b>Scope.</b> Alaric is a provider community. Keep patient health information out of posts and chat. If you add real patient data later, run a formal risk analysis and BAAs.</div>';
     h += '<div class="card">';
     RISK_ITEMS.forEach(function (it) {
@@ -239,16 +243,22 @@
     window.enterApp = async function (user) {
       const existed = typeof getProfile === 'function' && !!getProfile(user.id);
       await _enter(user);
-      if (!existed && currentUser) {
-        await logActivity('New signup', fullName(currentUser) || currentUser.email, currentUser.specialty || '');
+      var cu2 = (typeof window.getAlaricUser === 'function' && window.getAlaricUser()) || null;
+      if (!existed && cu2) {
+        await logActivity('New signup', (typeof fullName === 'function' ? fullName(cu2) : '') || cu2.email || '', cu2.specialty || '');
       }
       await loadActivityOnce();
       if (typeof render === 'function') render({ keepScroll: true });
     };
   }
 
-  if (currentUser) {
-    await loadActivityOnce();
-    if (typeof render === 'function') render({ keepScroll: true });
+  try {
+    var cu = (typeof window.getAlaricUser === 'function' && window.getAlaricUser()) || null;
+    if (cu) {
+      await loadActivityOnce();
+      if (typeof render === 'function') render({ keepScroll: true });
+    }
+  } catch (e) {
+    console.warn('Alaric overlay init', e);
   }
 })();
