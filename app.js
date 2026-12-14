@@ -1,4 +1,4 @@
-/* Alaric loader — load stable core as real script (no eval), then soft extras */
+/* Alaric loader — core via script tag + force login reveal */
 (function () {
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
@@ -10,6 +10,21 @@
       document.head.appendChild(s);
     });
   }
+
+  function revealApp() {
+    var auth = document.getElementById('authScreen');
+    var app = document.getElementById('app');
+    if (auth) {
+      auth.classList.add('hide');
+      auth.classList.add('is-hidden');
+      try { auth.style.setProperty('display', 'none', 'important'); } catch (e) { auth.style.display = 'none'; }
+    }
+    if (app) {
+      app.classList.add('show');
+      try { app.style.setProperty('display', 'flex', 'important'); } catch (e) { app.style.display = 'flex'; }
+    }
+  }
+  window.__alaricRevealApp = revealApp;
 
   var cores = [
     'https://cdn.jsdelivr.net/gh/zeeshannaseer003/alaric-dashboard@999d758/app.js',
@@ -32,9 +47,27 @@
     }
 
     try {
-      if (typeof cache !== 'undefined') {
-        if (!cache.activity) cache.activity = [];
+      if (typeof cache !== 'undefined' && !cache.activity) cache.activity = [];
+    } catch (e) {}
+
+    try {
+      if (typeof enterApp === 'function') {
+        var _enter = enterApp;
+        window.enterApp = async function (user) {
+          await _enter(user);
+          revealApp();
+          if (typeof render === 'function') {
+            try { render({ keepScroll: false }); } catch (e) {}
+          }
+        };
       }
+    } catch (e) {
+      console.warn('enterApp wrap', e);
+    }
+
+    try {
+      var app = document.getElementById('app');
+      if (app && app.classList.contains('show')) revealApp();
     } catch (e) {}
 
     window._auditFilter = window._auditFilter || 'all';
@@ -45,7 +78,7 @@
           return '<div class="card empty">Admin only.</div>';
         }
         var rows = (typeof cache !== 'undefined' && cache.activity) ? cache.activity.slice(0, 100) : [];
-        var h = '<h1>Audit trail</h1><p class="sub">Recent actions (local buffer). Shared logs need activity_logs table.</p>';
+        var h = '<h1>Audit trail</h1><p class="sub">Recent actions.</p>';
         if (!rows.length) return h + '<div class="card empty">No events yet.</div>';
         h += '<div class="card"><div class="table-wrap"><table><tr><th>When</th><th>Action</th><th>Target</th></tr>';
         rows.forEach(function (a) {
@@ -73,7 +106,7 @@
         ];
         var st = {};
         try { st = JSON.parse(localStorage.getItem('alaric_risk_v1') || '{}'); } catch (e) {}
-        var h = '<h1>Risk checklist</h1><p class="sub">Lightweight admin checklist (saved in this browser).</p><div class="card">';
+        var h = '<h1>Risk checklist</h1><p class="sub">Admin checklist (this browser).</p><div class="card">';
         items.forEach(function (it) {
           var on = !!st[it[0]];
           h += '<div class="risk-row"><input type="checkbox" data-act="riskToggle" data-id="' + it[0] + '"' +
@@ -103,10 +136,6 @@
           try { st = JSON.parse(localStorage.getItem('alaric_risk_v1') || '{}'); } catch (e) {}
           st[id] = !st[id];
           localStorage.setItem('alaric_risk_v1', JSON.stringify(st));
-          if (typeof render === 'function') render();
-        };
-        ACTIONS.auditFilter = function (id) {
-          window._auditFilter = id || 'all';
           if (typeof render === 'function') render();
         };
       }

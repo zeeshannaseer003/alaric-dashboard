@@ -249,3 +249,21 @@ th{color:var(--muted) !important;font-weight:600 !important}
 .risk-row label span{color:var(--muted) !important;font-size:.88rem !important;line-height:1.5 !important}
 
 .side .logo span,.side .user-info b{color:#f8fafc !important}
+
+/* Login reveal — must beat !important grid on .auth-screen */
+.auth-screen.hide,
+#authScreen.hide,
+#authScreen.is-hidden {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}
+#app.show,
+.app.show,
+.app.on {
+  display: flex !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+}
