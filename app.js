@@ -1,4 +1,4 @@
-/* Alaric loader — core + persistent session + reveal */
+/* Alaric loader — core + session persist + comments for approved members */
 (function () {
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
@@ -36,6 +36,41 @@
       auth.classList.remove('hide', 'is-hidden');
       try { auth.style.removeProperty('display'); } catch (e) {}
     }
+  }
+
+  function syncApprovalFromProfile() {
+    try {
+      if (typeof getProfile !== 'function') return;
+      var cu = null;
+      try { cu = currentUser; } catch (e) { cu = null; }
+      if (!cu || !cu.id) return;
+      var p = getProfile(cu.id);
+      if (!p) return;
+      if (p.status) {
+        try { status = p.status; } catch (e1) {}
+        try { cu.status = p.status; } catch (e2) {}
+      }
+      if (p.role) {
+        try { role = p.role; } catch (e3) {}
+        try { cu.role = p.role; } catch (e4) {}
+      }
+    } catch (e) {}
+  }
+
+  function memberIsApproved() {
+    try {
+      if (typeof isAdmin === 'function' && isAdmin()) return true;
+    } catch (e) {}
+    try {
+      if (typeof status !== 'undefined' && status === 'approved') return true;
+    } catch (e) {}
+    try {
+      if (typeof getProfile === 'function' && typeof currentUser !== 'undefined' && currentUser) {
+        var me = getProfile(currentUser.id);
+        if (me && me.status === 'approved') return true;
+      }
+    } catch (e) {}
+    return false;
   }
 
   var cores = [
@@ -77,6 +112,7 @@
         var _enter = enterApp;
         window.enterApp = async function (user) {
           await _enter(user);
+          syncApprovalFromProfile();
           revealApp();
           try {
             if (typeof render === 'function') render({ keepScroll: false });
@@ -87,15 +123,41 @@
       console.warn('enterApp wrap', e);
     }
 
+    try {
+      if (typeof postCard === 'function') {
+        var _postCard = postCard;
+        window.postCard = function (p, interactive) {
+          syncApprovalFromProfile();
+          var h = _postCard(p, interactive);
+          if (!interactive) return h;
+          var approved = memberIsApproved();
+          if (approved && h.indexOf('data-act="cmtSend"') < 0) {
+            var box = '<div class="bar cmt-bar" style="margin-top:12px;margin-bottom:0">' +
+              '<input placeholder="Write a comment..." data-cmt-input="' + p.id + '">' +
+              '<button class="btn s" data-act="cmtSend" data-id="' + p.id + '">Comment</button></div>';
+            var idx = h.lastIndexOf('</div>');
+            h = idx > -1 ? h.slice(0, idx) + box + '</div>' : h + box;
+          }
+          if (!approved && h.indexOf('Comments locked') < 0) {
+            var msg = '<div class="pending-banner" style="margin-top:10px"><b>Comments locked.</b> An admin must approve your account before you can comment or answer.</div>';
+            var idx2 = h.lastIndexOf('</div>');
+            h = idx2 > -1 ? h.slice(0, idx2) + msg + '</div>' : h + msg;
+          }
+          return h;
+        };
+      }
+    } catch (e) {
+      console.warn('postCard wrap', e);
+    }
+
     async function restoreSession() {
       try {
         if (typeof sb === 'undefined' || !sb || !sb.auth) return false;
         var res = await sb.auth.getSession();
         var session = res && res.data && res.data.session;
         if (!session || !session.user) return false;
-        if (typeof enterApp === 'function') {
-          await enterApp(session.user);
-        }
+        if (typeof enterApp === 'function') await enterApp(session.user);
+        syncApprovalFromProfile();
         revealApp();
         return true;
       } catch (e) {
@@ -117,17 +179,18 @@
             hideApp();
             return;
           }
-          if (session && session.user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION')) {
-            var app = document.getElementById('app');
-            if (app && app.classList.contains('show')) {
-              revealApp();
-            } else if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
-              if (typeof enterApp === 'function') {
-                enterApp(session.user).then(function () { revealApp(); }).catch(function () {});
-              } else {
+          if (session && session.user && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
+            if (typeof enterApp === 'function') {
+              enterApp(session.user).then(function () {
+                syncApprovalFromProfile();
                 revealApp();
-              }
+              }).catch(function () {});
+            } else {
+              revealApp();
             }
+          }
+          if (event === 'TOKEN_REFRESHED' && session) {
+            revealApp();
           }
         });
       }
@@ -163,7 +226,7 @@
         ];
         var st = {};
         try { st = JSON.parse(localStorage.getItem('alaric_risk_v1') || '{}'); } catch (e) {}
-        var h = '<h1>Risk checklist</h1><p class="sub">Admin checklist (this browser).</p><div class="card">';
+        var h = '<h1>Risk checklist</h1><p class="sub">Admin checklist.</p><div class="card">';
         items.forEach(function (it) {
           var on = !!st[it[0]];
           h += '<div class="risk-row"><input type="checkbox" data-act="riskToggle" data-id="' + it[0] + '"' +
