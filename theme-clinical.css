@@ -111,7 +111,7 @@ h2{font-size:1.25rem !important}
   max-width:980px !important;
 }
 .app{display:none !important;min-height:100vh !important}
-.app.on{display:flex !important}
+.app.show,.app.on{display:flex !important}
 
 .auth-box,.card{
   background:var(--card) !important;
@@ -211,7 +211,7 @@ h2{font-size:1.25rem !important}
 @media (max-width:860px){
   .auth-screen{grid-template-columns:1fr !important;padding:20px !important}
   .side{position:static !important;width:100% !important;min-height:auto !important}
-  .app.on{flex-direction:column !important}
+  .app.show,.app.on{flex-direction:column !important}
   .main{padding:20px 16px 40px !important}
 }
 
