@@ -1,0 +1,188 @@
+/* Alaric device polish — same fonts: DM Sans + Source Serif 4 */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Source+Serif+4:opsz,wght@8..60,560;8..60,650&display=swap');
+
+:root {
+  --font: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  --display: "Source Serif 4", Georgia, "Times New Roman", serif !important;
+}
+
+html, body, button, input, select, textarea, .btn, .auth-btn, .nav, .card, .main, .side {
+  font-family: var(--font) !important;
+}
+
+h1, h2, .auth-logo span, .auth-brand h2, .post-title, .ps-name, .logo span, .ps-amount {
+  font-family: var(--display) !important;
+}
+
+html, body {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+}
+
+body {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+button, .btn, .auth-btn, .nav, .link, .pw-toggle, .photo-btn {
+  min-height: 44px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input, select, textarea {
+  font-size: 16px !important;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.auth-screen {
+  padding-left: max(16px, env(safe-area-inset-left)) !important;
+  padding-right: max(16px, env(safe-area-inset-right)) !important;
+  padding-bottom: max(16px, env(safe-area-inset-bottom)) !important;
+}
+
+.auth-box {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+@media (min-width: 901px) {
+  .app.show, .app.on {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  .side {
+    position: sticky !important;
+    top: 0 !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    overflow-y: auto !important;
+    flex-shrink: 0 !important;
+  }
+  .main {
+    flex: 1 !important;
+    max-width: 980px !important;
+    padding: 32px 40px 64px !important;
+  }
+}
+
+@media (min-width: 1200px) {
+  .main {
+    padding: 40px 56px 72px !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .app.show, .app.on {
+    flex-direction: column !important;
+  }
+
+  .side {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 40 !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    border-right: 0 !important;
+    border-bottom: 1px solid rgba(255,255,255,.1) !important;
+    padding: 10px 12px !important;
+    padding-top: max(10px, env(safe-area-inset-top)) !important;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.18) !important;
+  }
+
+  .side .logo,
+  .side .user-info,
+  .side .nav-sec {
+    display: none !important;
+  }
+
+  .side .nav,
+  .side .logout-btn {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    border-radius: 999px !important;
+    padding: 10px 14px !important;
+    font-size: 0.84rem !important;
+    margin: 0 !important;
+  }
+
+  .main {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 16px 14px 100px !important;
+    padding-left: max(14px, env(safe-area-inset-left)) !important;
+    padding-right: max(14px, env(safe-area-inset-right)) !important;
+  }
+
+  h1 {
+    font-size: 1.4rem !important;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  .ps-grid,
+  .svc-cap-grid,
+  .mh-actions {
+    grid-template-columns: 1fr !important;
+  }
+
+  .bar {
+    flex-wrap: wrap !important;
+  }
+
+  .bar .btn,
+  .bar button {
+    flex: 1 1 auto !important;
+  }
+
+  .cmt-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .cmt-bar .btn {
+    width: 100% !important;
+  }
+
+  .chat-box {
+    max-height: 50vh !important;
+  }
+
+  .table-wrap {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    min-width: 480px;
+  }
+
+  #alaricTestBanner {
+    left: 8px !important;
+    right: 8px !important;
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    font-size: 0.72rem !important;
+    padding: 8px 10px !important;
+  }
+}
+
+@media (max-width: 400px) {
+  .stats {
+    grid-template-columns: 1fr !important;
+  }
+  .auth-row {
+    grid-template-columns: 1fr !important;
+  }
+}
