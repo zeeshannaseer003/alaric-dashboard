@@ -1,4 +1,4 @@
-/* Alaric dashboard runtime fixes — soft session, safe cards, status sync */
+/* Alaric dashboard runtime fixes — soft session, force cloud, safe cards */
 (function () {
   function whenReady(fn, tries) {
     tries = tries || 0;
@@ -60,21 +60,54 @@
     }
   }
 
+  function patchDetectCloud() {
+    if (typeof detectCloud !== 'function' || detectCloud.__forceCloud) return;
+    window.detectCloud = async function () {
+      try {
+        var r = await sb.from('profiles').select('id').limit(1);
+        if (r.error) {
+          var m = String(r.error.message || '').toLowerCase();
+          var net = m.indexOf('fetch') > -1 || m.indexOf('network') > -1 || m.indexOf('failed to fetch') > -1;
+          if (net) {
+            try { useCloud = false; } catch (e) {}
+            return false;
+          }
+          try { useCloud = true; } catch (e) {}
+          console.warn('detectCloud non-fatal', r.error.message);
+          return true;
+        }
+        try { useCloud = true; } catch (e) {}
+        return true;
+      } catch (e) {
+        var msg = String((e && e.message) || e || '').toLowerCase();
+        if (msg.indexOf('fetch') > -1 || msg.indexOf('network') > -1) {
+          try { useCloud = false; } catch (e2) {}
+          return false;
+        }
+        try { useCloud = true; } catch (e2) {}
+        return true;
+      }
+    };
+    window.detectCloud.__forceCloud = true;
+    try { useCloud = true; } catch (e) {}
+  }
+
   whenReady(function () {
     ensureCacheArrays();
+    patchDetectCloud();
 
     if (typeof enterApp === 'function' && !enterApp.__dashFix) {
       var _enter = enterApp;
       window.enterApp = async function (user) {
+        try { useCloud = true; } catch (e) {}
         try {
           await _enter(user);
         } catch (err) {
           console.warn('enterApp soft-fail', err);
           try {
             if (user) {
-              if (typeof userFromSession === 'function') {
-                currentUser = userFromSession(user);
-              } else {
+              if (typeof userFromSession === 'function') currentUser = userFromSession(user);
+              else {
                 currentUser = {
                   id: user.id,
                   email: user.email || '',
@@ -90,15 +123,11 @@
                 try { role = 'admin'; status = 'approved'; } catch (e) {}
               }
             }
-          } catch (e2) {
-            console.warn(e2);
-          }
+          } catch (e2) {}
           ensureCacheArrays();
           reveal();
-          try {
-            if (typeof render === 'function') render({ keepScroll: false });
-          } catch (e3) {}
-          toastSafe('Some data did not load. Open Test lab → Reload data.', 'error');
+          try { if (typeof render === 'function') render({ keepScroll: false }); } catch (e3) {}
+          toastSafe('Some data did not load. Run supabase-grants.sql then Reload data.', 'error');
         }
         ensureCacheArrays();
         syncMeFromProfile();
@@ -111,15 +140,14 @@
       var _load = loadAllData;
       window.loadAllData = async function (selfId) {
         ensureCacheArrays();
+        try { useCloud = true; } catch (e) {}
         try {
           await _load(selfId);
         } catch (err) {
           console.warn('loadAllData soft', err);
         }
         ensureCacheArrays();
-        try {
-          if (cache && cache._loadError) cache._loadError = '';
-        } catch (e) {}
+        try { if (cache && cache._loadError) cache._loadError = ''; } catch (e) {}
         syncMeFromProfile();
       };
       window.loadAllData.__dashFix = true;
@@ -142,9 +170,7 @@
             String(body).replace(/</g, '&lt;') +
             '</div>';
           var ok = false;
-          try {
-            ok = typeof isApproved === 'function' ? isApproved() : false;
-          } catch (e) {}
+          try { ok = typeof isApproved === 'function' ? isApproved() : false; } catch (e) {}
           if (!ok) {
             try {
               syncMeFromProfile();
@@ -177,12 +203,8 @@
           var main = document.getElementById('c');
           if (main) {
             main.innerHTML =
-              '<div class="card"><h1>Something went wrong</h1><p class="sub">Try Refresh or Test lab → Reload data.</p>' +
-              '<div class="bar"><button class="btn" data-act="refresh">Refresh</button>' +
-              (typeof ACTIONS !== 'undefined' && ACTIONS.testReload
-                ? '<button class="btn o" data-act="testReload">Reload data</button>'
-                : '') +
-              '</div></div>';
+              '<div class="card"><h1>Something went wrong</h1><p class="sub">Run supabase-grants.sql in Supabase, then refresh.</p>' +
+              '<div class="bar"><button class="btn" data-act="refresh">Refresh</button></div></div>';
           }
           reveal();
         }
@@ -208,11 +230,7 @@
     setTimeout(function () {
       ensureCacheArrays();
       syncMeFromProfile();
-      try {
-        if (typeof currentUser !== 'undefined' && currentUser && typeof render === 'function') {
-          reveal();
-        }
-      } catch (e) {}
+      patchDetectCloud();
     }, 800);
   });
 })();
