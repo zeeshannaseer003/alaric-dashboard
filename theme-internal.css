@@ -1,4 +1,4 @@
-/* Alaric internal polish + optimized motion + simple UI */
+/* Alaric internal polish + motion + simple UI + accessibility */
 
 :root {
   --motion-fast: 120ms;
@@ -23,7 +23,6 @@
 .stat {
   border-radius: 16px !important;
   background: linear-gradient(180deg, #fff, #f8fafc) !important;
-  transition: transform var(--motion-fast) var(--ease-out);
 }
 
 .btn.o {
@@ -74,28 +73,22 @@
   display: grid !important;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) !important;
   gap: 16px !important;
-  margin: 14px 0 24px !important;
 }
 .ps-card {
   background: #fff !important;
   border: 1px solid rgba(15, 23, 42, 0.08) !important;
   border-radius: 18px !important;
   padding: 20px !important;
-  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.05) !important;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  transition: transform var(--motion-med) var(--ease-out);
 }
 .ps-card.ps-featured {
   border-color: rgba(37, 99, 235, 0.35) !important;
-  box-shadow: 0 12px 32px rgba(37, 99, 235, 0.12) !important;
 }
 .ps-name { font-weight: 700; font-size: 1.05rem; color: #0f172a; }
-.ps-blurb { color: #64748b; font-size: 0.9rem; line-height: 1.5; }
+.ps-blurb { color: #475569; font-size: 0.9rem; line-height: 1.5; }
 .ps-amount { font-size: 1.45rem; font-weight: 700; color: #1d4ed8; }
-.ps-amount span { font-size: 0.85rem; font-weight: 600; color: #64748b; }
-.ps-list { margin: 8px 0 12px; padding-left: 18px; color: #334155; font-size: 0.88rem; flex: 1; }
 .ps-card .btn { width: 100%; margin-top: auto; }
 
 .svc-hero {
@@ -105,36 +98,25 @@
   padding: 28px;
   margin-bottom: 20px;
 }
-.svc-hero h1 { color: #fff !important; font-size: 1.75rem !important; }
 
 .chat-box { scroll-behavior: smooth; }
 .pending-banner { border-radius: 14px !important; }
 
-#alaricTestBanner {
-  display: none !important;
-  visibility: hidden !important;
-  height: 0 !important;
-  pointer-events: none !important;
-}
+#alaricTestBanner { display: none !important; }
 
-/* Quick actions */
 .quick-bar {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin: 0 0 16px;
 }
-.quick-bar .btn {
-  flex: 1 1 auto;
-  min-width: 120px;
-}
+.quick-bar .btn { flex: 1 1 auto; min-width: 120px; }
 .quick-primary {
   background: #2563eb !important;
   color: #fff !important;
   font-weight: 600 !important;
 }
 
-/* Floating chat — always easy access */
 .alaric-fab {
   position: fixed;
   z-index: 50;
@@ -155,21 +137,82 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), background 120ms ease;
 }
-.alaric-fab:active { transform: scale(0.96); }
-.alaric-fab:hover { background: #1d4ed8; }
+
+/* ---- Accessibility ---- */
+.alaric-skip {
+  position: absolute;
+  left: 12px;
+  top: 0;
+  z-index: 100000;
+  padding: 10px 16px;
+  background: #0f2744;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+  border-radius: 0 0 10px 10px;
+  transform: translateY(-120%);
+  transition: transform 120ms ease;
+  text-decoration: none;
+}
+.alaric-skip:focus {
+  transform: translateY(0);
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.alaric-sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+:focus-visible {
+  outline: 3px solid #2563eb !important;
+  outline-offset: 2px !important;
+}
+.side .nav:focus-visible {
+  outline-color: #93c5fd !important;
+}
+.btn:focus-visible,
+.auth-btn:focus-visible,
+.alaric-fab:focus-visible {
+  outline: 3px solid #1d4ed8 !important;
+  outline-offset: 2px !important;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.45) !important;
+  border-color: #2563eb !important;
+}
+
+.sub, .pw-hint, .real-badge, .auth-sub {
+  color: #475569 !important;
+}
+.side .nav { color: #dbe7f5 !important; }
+.side .nav.on { color: #fff !important; }
+.nav-sec { color: #b6c7dc !important; }
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
-  .card:hover, .ps-card:hover { transform: none !important; }
+  .card:hover { transform: none !important; }
 }
 
 @media (max-width: 860px) {
   .main { padding: 18px 14px 40px !important; }
   .stats { grid-template-columns: repeat(2, 1fr) !important; }
-  .card:hover, .ps-card:hover { transform: none; }
 }
