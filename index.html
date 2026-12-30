@@ -10,9 +10,9 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Source+Serif+4:opsz,wght@8..60,560;8..60,650&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style id="base-css"></style>
-<link rel="stylesheet" href="theme-clinical.css?v=20261229h">
-<link rel="stylesheet" href="theme-internal.css?v=20261229h">
-<link rel="stylesheet" href="theme-device.css?v=20261229h">
+<link rel="stylesheet" href="theme-clinical.css?v=20261230a">
+<link rel="stylesheet" href="theme-internal.css?v=20261230a">
+<link rel="stylesheet" href="theme-device.css?v=20261230a">
 </head>
 <body>
 <div class="auth-screen" id="authScreen">
@@ -61,7 +61,7 @@
         <div class="pw-strength"><div class="pw-strength-bar" id="pwBar"></div></div>
         <p class="pw-hint" id="pwHint">8+ characters, a number, and a symbol</p>
       </div>
-      <div class="auth-field"><label>Medical specialty</label><select id="suSpec"><option value="">Select specialty</option></select></div>
+      <div class="auth-field"><label>Medical specialty</label><select id="suSpec" name="specialty" required aria-label="Medical specialty"><option value="">Select specialty</option></select></div>
       <button class="auth-btn" id="signupBtn">Create Account</button>
     </div>
     <p class="real-badge">Secure login · Admin approval required</p>
@@ -91,17 +91,18 @@
   }
 })();
 </script>
-<script src="app.js?v=20261229h"></script>
-<script src="app-extras.js?v=20261229h"></script>
-<script src="app-email.js?v=20261229h"></script>
-<script src="app-notify.js?v=20261229h"></script>
-<script src="app-services.js?v=20261229h"></script>
-<script src="app-members-guard.js?v=20261229h"></script>
-<script src="app-test-fix.js?v=20261229h"></script>
-<script src="app-dashboard-fix.js?v=20261229h"></script>
-<script src="app-realtime-chat.js?v=20261229h"></script>
-<script src="app-simple-ui.js?v=20261229h"></script>
-<script src="app-a11y.js?v=20261229h"></script>
-<script src="app-forgot-polish.js?v=20261229h"></script>
+<script src="app.js?v=20261230a"></script>
+<script src="app-extras.js?v=20261230a"></script>
+<script src="app-email.js?v=20261230a"></script>
+<script src="app-notify.js?v=20261230a"></script>
+<script src="app-services.js?v=20261230a"></script>
+<script src="app-members-guard.js?v=20261230a"></script>
+<script src="app-test-fix.js?v=20261230a"></script>
+<script src="app-dashboard-fix.js?v=20261230a"></script>
+<script src="app-realtime-chat.js?v=20261230a"></script>
+<script src="app-simple-ui.js?v=20261230a"></script>
+<script src="app-a11y.js?v=20261230a"></script>
+<script src="app-forgot-polish.js?v=20261230a"></script>
+<script src="app-signup-specialty.js?v=20261230a"></script>
 </body>
 </html>
